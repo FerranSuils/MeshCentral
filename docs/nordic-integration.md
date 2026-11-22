@@ -243,9 +243,19 @@ yet run against the Talk provider, which did not exist when this was written:
     Talk does not end MeshByte sessions.
   - **Route names.** The contract names `/auth/nordic/login` and `/auth/nordic/callback`; here
     they are `/auth-oidc` and `/auth-oidc-callback`.
-  - **Linking an existing account by verified email.** A local account is not linked; the
-    first sign-in creates (or finds) `~oidc:<sub>`. Rights have to be given to that account.
-  - **`nordic_sub` field.** Not stored separately; it is part of the account id.
+  - **Linking an existing account.** Never by email. An account that existed before is linked
+    by hand in the configuration, and from then on it is the account of that person: the
+    sign-in opens it (keeping its name, email and rights), and cards, `/mesh` and the space
+    events use it instead of `~oidc:<sub>`.
+
+    ```json
+    "nordic": { "links": [ { "sub": "<Talk sub>", "user": "<user name or user id>" } ] }
+    ```
+
+    A link to an account that does not exist, or of another domain, is ignored. The sign-in
+    skips the second factor of the local account, so a linked administrator is as safe as
+    their Talk account. Everyone else gets `~oidc:<sub>` on the first sign-in.
+  - **`nordic_sub` field.** Not stored on the account: it is the account id, or the `links` entry.
 
 ## Tests
 

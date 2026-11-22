@@ -2940,7 +2940,13 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
             }
 
             // Check if the user already exists
-            const userid = 'user/' + domain.id + '/' + req.user.sid;
+            var userid = 'user/' + domain.id + '/' + req.user.sid;
+            // MeshByte: an account linked by hand to this Nordic Byte person is the one that signs in (see nordic.js)
+            var nordicLinked = false;
+            if ((parent.nordic != null) && (typeof req.user.sid == 'string') && req.user.sid.startsWith('~oidc:')) {
+                const linkedId = parent.nordic.linkedUserId(domain, req.user.sid.substring(6));
+                if (linkedId != null) { userid = linkedId; nordicLinked = true; }
+            }
             var user = obj.users[userid];
             if (user == null) {
                 var newAccountAllowed = false;
@@ -3033,8 +3039,10 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
             } else { // Login success
                 // Check for basic changes
                 var userChanged = false;
-                if ((req.user.name != null) && (req.user.name != user.name)) { user.name = req.user.name; userChanged = true; }
-                if ((req.user.email != null) && (req.user.email != user.email)) { user.email = req.user.email; user.emailVerified = true; userChanged = true; }
+                if (nordicLinked == false) { // A linked account keeps its own name and email
+                    if ((req.user.name != null) && (req.user.name != user.name)) { user.name = req.user.name; userChanged = true; }
+                    if ((req.user.email != null) && (req.user.email != user.email)) { user.email = req.user.email; user.emailVerified = true; userChanged = true; }
+                }
 
                 if (groups.enabled === true) {
                     // Sync the user groups if enabled

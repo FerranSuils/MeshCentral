@@ -367,6 +367,39 @@ module.exports.CreateNordic = function (parent) {
         return null;
     }
 
+    // Accounts that existed before the Nordic Byte sign-in are linked by hand, so the person keeps
+    // one account:  links: [{ sub: "<Talk sub>", user: "<user name or user id>" }]
+    // Nothing is linked by a matching email. A link to an account that does not exist is ignored.
+    function linkedUserId(domain, sub) {
+        const cfg = getConfig(domain);
+        if ((cfg == null) || (Array.isArray(cfg.links) == false) || (typeof sub != 'string') || (web() == null)) { return null; }
+        for (var i in cfg.links) {
+            const l = cfg.links[i];
+            if ((l == null) || (String(l.sub) !== sub) || (typeof l.user != 'string') || (l.user.length == 0)) { continue; }
+            const id = l.user.startsWith('user/') ? l.user : ('user/' + domain.id + '/' + l.user.toLowerCase());
+            if (id.startsWith('user/' + domain.id + '/') && (web().users[id] != null)) { return id; }
+        }
+        return null;
+    }
+    obj.linkedUserId = linkedUserId;
+
+    // The account of a Nordic Byte person: the linked one, or the one the OIDC sign-in creates
+    function userIdForSub(domain, sub) { return linkedUserId(domain, sub) || ('user/' + domain.id + '/~oidc:' + sub); }
+    obj.userIdForSub = userIdForSub;
+
+    // The Talk "sub" of an account, linked or created by the sign-in
+    function subOfUser(userid) {
+        if (typeof userid != 'string') { return null; }
+        const s = userid.split('/');
+        const cfg = (s.length >= 3) ? getConfig(s[1]) : null;
+        if ((cfg != null) && Array.isArray(cfg.links) && (parent.config.domains[s[1]] != null)) {
+            const domain = parent.config.domains[s[1]];
+            for (var i in cfg.links) { if ((cfg.links[i] != null) && (cfg.links[i].sub != null) && (linkedUserId(domain, String(cfg.links[i].sub)) === userid)) { return String(cfg.links[i].sub); } }
+        }
+        return actorId(userid);
+    }
+    obj.subOfUser = subOfUser;
+
 
     // ---- Outbound events ----------------------------------------------------------------
 
@@ -465,7 +498,7 @@ module.exports.CreateNordic = function (parent) {
                 if ((started == null) && (ended == null)) { return; }
                 const args = Array.isArray(event.msgArgs) ? event.msgArgs : [];
                 const sessionId = (typeof args[0] == 'string') ? args[0] : null;
-                const actor = { id: actorId(event.userid), name: (typeof event.username == 'string') ? event.username : null };
+                const actor = { id: subOfUser(event.userid), name: (typeof event.username == 'string') ? event.username : null };
                 const data = { session: sessionId, kind: started || ended };
                 if (typeof event.guestname == 'string') { data.guest = event.guestname; }
                 if (started != null) {
@@ -516,7 +549,7 @@ module.exports.CreateNordic = function (parent) {
             if (value.startsWith('user/' + domain.id + '/')) { user = web().users[value]; } // The product's own user id is accepted too
         } else {
             if (validSub(value) == false) { return undefined; }
-            user = web().users['user/' + domain.id + '/~oidc:' + value];
+            user = web().users[userIdForSub(domain, value)];
         }
         if (user == null) { return null; }
         if ((typeof user.siteadmin == 'number') && (user.siteadmin != MESHRIGHT_ADMIN) && ((user.siteadmin & SITERIGHT_LOCKED) != 0)) { return null; } // Locked account
@@ -619,7 +652,7 @@ module.exports.CreateNordic = function (parent) {
     obj.applyMembership = function (domain, cfg, space, member, removed) {
         if ((member == null) || (validSub(member.sub) == false)) { return 'bad_member'; }
         const access = roleAccess(removed ? null : member.role);
-        const userid = 'user/' + domain.id + '/~oidc:' + member.sub;
+        const userid = userIdForSub(domain, member.sub);
         var user = web().users[userid], changed = false, created = false;
 
         if ((user == null) && access.member && (cfg.provisionusers !== false)) {

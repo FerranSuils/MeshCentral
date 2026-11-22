@@ -493,6 +493,28 @@ test('events: links made by hand are never touched, and accounts are not created
     assert.deepStrictEqual((await postEvent(m, spaceEvent('space.member_added', { sub: '300', name: 'Cy', role: 'member' }))).json, { ok: true, result: 'usergroup_missing' });
 });
 
+test('links: an account linked by hand is the account of that Nordic Byte person', async function () {
+    const cfg = CONFIG(); cfg.links = [{ sub: '900', user: 'Local' }, { sub: '901', user: 'nobody' }, { sub: '902', user: 'user/other/local' }];
+    const t = setup(cfg), w = t.parent.webserver, uid = 'user//local';
+    w.users[uid] = { type: 'user', _id: uid, name: 'local', domain: '', links: {} };
+
+    assert.strictEqual(t.mod.linkedUserId(t.domain, '900'), uid);
+    assert.strictEqual(t.mod.linkedUserId(t.domain, '901'), null, 'a link to a missing account is ignored');
+    assert.strictEqual(t.mod.linkedUserId(t.domain, '902'), null, 'never an account of another domain');
+    assert.strictEqual(t.mod.linkedUserId(t.domain, '700'), null);
+    assert.strictEqual(t.mod.userIdForSub(t.domain, '900'), uid);
+    assert.strictEqual(t.mod.userIdForSub(t.domain, '901'), 'user//~oidc:901');
+    assert.strictEqual(t.mod.subOfUser(uid), '900');
+    assert.strictEqual(t.mod.subOfUser('user//~oidc:700'), '700');
+
+    assert.deepStrictEqual((await postEvent(t, spaceEvent('space.member_added', { sub: '900', name: 'Someone', role: 'admin' }))).json, { ok: true, result: 'changed' });
+    assert.strictEqual(w.users['user//~oidc:900'], undefined, 'no second account');
+    assert.strictEqual(w.users[uid].name, 'local', 'the linked account keeps its name');
+    assert.ok(w.users[uid].links[UGRP]);
+    assert.deepStrictEqual(w.users[uid].links[MESH_1], { rights: FULL, nordic: 1 });
+    assert.strictEqual(setup().mod.linkedUserId(t.domain, '900'), null, 'no links configured');
+});
+
 // ---- Commands --------------------------------------------------------------------------------
 
 test('commands: signature is checked with the Talk bot secret', async function () {
