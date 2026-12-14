@@ -239,6 +239,14 @@ body#body.login #logincell > div:has(+ #loginpanel) { display: none; }
 #logincell label, #logincell span { color: var(--mb-text-2); }
 #flink, #flink[style] { color: var(--mb-text-3) !important; }
 #welcomeText { color: var(--mb-text-2) !important; }
+/* Nordic Byte Account as the only way in (showPasswordLogin: false) */
+#logincell a.mb-sso-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; background: var(--mb-accent); color: #fff !important; border: 1px solid var(--mb-accent); border-radius: var(--mb-r-sm); font-family: var(--mb-font); font-weight: 600; font-size: 14px; text-decoration: none; cursor: pointer; }
+#logincell a.mb-sso-btn:hover { background: #3A7BC2; border-color: #3A7BC2; }
+#logincell a.mb-sso-btn span { color: inherit !important; }
+#logincell a.mb-sso-btn svg { flex: 0 0 auto; }
+#logincell a.mb-sso-btn-2 { background: transparent; color: var(--mb-text) !important; border-color: var(--mb-border-strong); font-weight: 500; }
+#logincell a.mb-sso-btn-2:hover { background: var(--mb-surface-2); border-color: var(--mb-border-strong); }
+.mb-sso-sep { margin: 18px 0 8px; font-size: 13px; color: var(--mb-text-2); text-align: center; }
 
 /* ---------- Classic UI fallbacks (siteStyle < 3) ---------- */
 #masthead[style], [style*="background-color:#036;"], [style*="background-color: #036"] { background-color: var(--mb-bg) !important; }

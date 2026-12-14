@@ -2946,6 +2946,14 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
             if ((parent.nordic != null) && (typeof req.user.sid == 'string') && req.user.sid.startsWith('~oidc:')) {
                 const linkedId = parent.nordic.linkedUserId(domain, req.user.sid.substring(6));
                 if (linkedId != null) { userid = linkedId; nordicLinked = true; }
+                else {
+                    // First sign-in: a local account with the same verified email becomes this person's account
+                    const emailId = parent.nordic.linkByEmail(domain, req.user.sid.substring(6), req.user.email, req.user.emailVerifiedClaim === true);
+                    if (emailId != null) {
+                        parent.authLog('handleStrategyLogin', `${req.user.strategy.toUpperCase()}: USER: "${req.user.sid}" Linked by verified email to "${emailId}"`);
+                        userid = emailId; nordicLinked = true;
+                    }
+                }
             }
             var user = obj.users[userid];
             if (user == null) {
@@ -8820,6 +8828,8 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 }
                 
                 user.emailVerified = profile && profile.email_verified ? profile.email_verified : obj.common.validateEmail(user.email);
+                // MeshByte: only an email the issuer says is verified may link an existing account (see nordic.js linkByEmail)
+                user.emailVerifiedClaim = (profile != null) && ((profile.email_verified === true) || (profile.email_verified === 'true'));
                 user.groups = profile && obj.common.validateStrArray(profile.groups, 1) ? profile.groups : null;
                 user.roles = profile && obj.common.validateStrArray(profile.roles, 1) ? profile.roles : null;
                 user.preset = obj.common.validateString(strategy.custom.preset) ? strategy.custom.preset : null;

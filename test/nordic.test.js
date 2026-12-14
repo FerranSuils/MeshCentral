@@ -515,6 +515,55 @@ test('links: an account linked by hand is the account of that Nordic Byte person
     assert.strictEqual(setup().mod.linkedUserId(t.domain, '900'), null, 'no links configured');
 });
 
+test('links: the first sign-in links a local account with the same verified email', async function () {
+    const t = setup(), w = t.parent.webserver, uid = 'user//maria';
+    w.users[uid] = { type: 'user', _id: uid, name: 'maria', email: 'Maria@Example.com', domain: '', links: {} };
+
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '910', 'maria@example.com', false), null, 'never with an unverified email');
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '910', 'maria@example.com', 'true'), null, 'only a real true');
+    assert.strictEqual(w.users[uid].nordicsub, undefined);
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '910', 'nobody@example.com', true), null, 'no account with that email');
+
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '910', ' MARIA@example.com ', true), uid, 'email compared without case or spaces');
+    assert.strictEqual(w.users[uid].nordicsub, '910', 'remembered on the account');
+    assert.strictEqual(t.parent.records[uid].nordicsub, '910', 'and saved');
+    assert.strictEqual(t.mod.linkedUserId(t.domain, '910'), uid, 'next sign-ins open the same account');
+    assert.strictEqual(t.mod.userIdForSub(t.domain, '910'), uid, 'cards, /mesh and space events use it');
+    assert.strictEqual(t.mod.subOfUser(uid), '910');
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '911', 'maria@example.com', true), null, 'already the account of another person');
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '910', 'changed@example.com', true), uid, 'a later email change keeps the link');
+});
+
+test('links: nothing is linked by email when it is ambiguous, already has its own account or is turned off', function () {
+    const t = setup(), w = t.parent.webserver;
+    w.users['user//a1'] = { type: 'user', _id: 'user//a1', name: 'a1', email: 'twin@example.com', domain: '', links: {} };
+    w.users['user//a2'] = { type: 'user', _id: 'user//a2', name: 'a2', email: 'twin@example.com', domain: '', links: {} };
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '920', 'twin@example.com', true), null, 'two accounts with that email');
+    assert.strictEqual(w.users['user//a1'].nordicsub, undefined);
+
+    w.users['user//b1'] = { type: 'user', _id: 'user//b1', name: 'b1', email: 'ada@example.com', domain: '', links: {} };
+    w.users['user//~oidc:100'].email = 'ada@example.com';
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '100', 'ada@example.com', true), null, 'the person already has the account of the sign-in');
+    w.users['user//~github:7'] = { type: 'user', _id: 'user//~github:7', name: 'gh', email: 'gh@example.com', domain: '', links: {} };
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '930', 'gh@example.com', true), null, 'accounts of another sign-in are not local accounts');
+    w.users['user/other/c1'] = { type: 'user', _id: 'user/other/c1', name: 'c1', email: 'c1@example.com', domain: 'other', links: {} };
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '940', 'c1@example.com', true), null, 'never an account of another domain');
+
+    const cfg = CONFIG(); cfg.linkbyemail = false;
+    const t2 = setup(cfg);
+    t2.parent.webserver.users['user//d1'] = { type: 'user', _id: 'user//d1', name: 'd1', email: 'd1@example.com', domain: '', links: {} };
+    assert.strictEqual(t2.mod.linkByEmail(t2.domain, '950', 'd1@example.com', true), null, 'linkByEmail: false');
+});
+
+test('links: a link by hand wins over the email', function () {
+    const cfg = CONFIG(); cfg.links = [{ sub: '960', user: 'byhand' }];
+    const t = setup(cfg), w = t.parent.webserver;
+    w.users['user//byhand'] = { type: 'user', _id: 'user//byhand', name: 'byhand', domain: '', links: {} };
+    w.users['user//other'] = { type: 'user', _id: 'user//other', name: 'other', email: 'p@example.com', domain: '', links: {} };
+    assert.strictEqual(t.mod.linkByEmail(t.domain, '960', 'p@example.com', true), 'user//byhand');
+    assert.strictEqual(w.users['user//other'].nordicsub, undefined);
+});
+
 // ---- Commands --------------------------------------------------------------------------------
 
 test('commands: signature is checked with the Talk bot secret', async function () {
