@@ -112,6 +112,11 @@
                             </div>
                         </div>
                         <input id=loginformargs name="urlargs" type="hidden" value="" />
+                        <div id="ssoOnly" style="display:none">
+                            <a id="ssoOnlyLogin" class="mb-sso-btn" href="auth-oidc"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="12" r="4.2"/><path d="M11.7 12H20"/><path d="M16.5 12v3M19.5 12v2.6"/></svg><span id="ssoOnlyLoginText">Continue with Nordic Byte Account</span></a>
+                            <div class="mb-sso-sep" id="ssoOnlyNoAccount">No account yet?</div>
+                            <a id="ssoOnlyCreate" class="mb-sso-btn mb-sso-btn-2" href="auth-oidc"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c0-3.1 2.7-4.8 6-4.8s6 1.7 6 4.8"/><path d="M19 8.5v5M21.5 11h-5"/></svg><span id="ssoOnlyCreateText">Create account with Nordic Byte Account</span></a>
+                        </div>
                         <div id="authStrategies" style="display:none">
                             <hr id="loginuserpasshr" style="display:none" />
                             <div style="margin-bottom:8px">Log in using an existing account</div>
@@ -551,6 +556,31 @@
                     Q('auth-oidc-azure').title = oidcButtonText;
                     Q('auth-oidc-google').title = oidcButtonText;
                 }
+            }
+
+            // MeshByte: with the password login hidden (showPasswordLogin: false) and OpenID Connect
+            // configured, the only way in is the Nordic Byte Account. Emergency local login: ?passlogin=1
+            if ((passlogin == false) && (authStrategies.indexOf('oidc') >= 0)) {
+                var ssoLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().split('-')[0];
+                var ssoText = {
+                    en: ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account'],
+                    es: ['Iniciar sesión', 'Accede a tu panel de gestión remota', 'Continuar con Nordic Byte Account', '¿Aún no tienes cuenta?', 'Crear cuenta con Nordic Byte Account'],
+                    ca: ['Inicia la sessió', 'Accedeix al teu tauler de gestió remota', 'Continua amb Nordic Byte Account', 'Encara no tens compte?', 'Crea un compte amb Nordic Byte Account'],
+                    fr: ['Connexion', 'Accédez à votre panneau de gestion à distance', 'Continuer avec Nordic Byte Account', 'Pas encore de compte ?', 'Créer un compte avec Nordic Byte Account'],
+                    de: ['Anmelden', 'Zugang zu Ihrem Fernverwaltungs-Panel', 'Weiter mit Nordic Byte Account', 'Noch kein Konto?', 'Konto mit Nordic Byte Account erstellen'],
+                    it: ['Accedi', 'Accedi al tuo pannello di gestione remota', 'Continua con Nordic Byte Account', 'Non hai ancora un account?', 'Crea un account con Nordic Byte Account'],
+                    pt: ['Entrar', 'Aceda ao seu painel de gestão remota', 'Continuar com Nordic Byte Account', 'Ainda não tem conta?', 'Criar conta com Nordic Byte Account']
+                }[ssoLang] || null;
+                if (ssoText == null) { ssoText = ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account']; ssoLang = 'en'; }
+                document.documentElement.lang = ssoLang;
+                var ssoTitle = document.querySelector('#loginpanel .mb-card-title'), ssoSub = document.querySelector('#loginpanel .mb-card-sub');
+                if (ssoTitle) { ssoTitle.textContent = ssoText[0]; }
+                if (ssoSub) { ssoSub.textContent = ssoText[1]; }
+                Q('ssoOnlyLoginText').textContent = ssoText[2];
+                Q('ssoOnlyNoAccount').textContent = ssoText[3];
+                Q('ssoOnlyCreateText').textContent = ssoText[4];
+                QV('authStrategies', false);
+                QV('ssoOnly', true);
             }
 
             validateCreate();

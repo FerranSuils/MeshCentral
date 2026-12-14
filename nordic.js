@@ -367,21 +367,59 @@ module.exports.CreateNordic = function (parent) {
         return null;
     }
 
-    // Accounts that existed before the Nordic Byte sign-in are linked by hand, so the person keeps
-    // one account:  links: [{ sub: "<Talk sub>", user: "<user name or user id>" }]
-    // Nothing is linked by a matching email. A link to an account that does not exist is ignored.
+    // Accounts that existed before the Nordic Byte sign-in, so the person keeps one account. Linked
+    // by hand in the configuration:  links: [{ sub: "<Talk sub>", user: "<user name or user id>" }]
+    // (a link to an account that does not exist is ignored), or at the first sign-in by the
+    // verified email of the token (see linkByEmail), remembered on the account as "nordicsub".
     function linkedUserId(domain, sub) {
-        const cfg = getConfig(domain);
-        if ((cfg == null) || (Array.isArray(cfg.links) == false) || (typeof sub != 'string') || (web() == null)) { return null; }
-        for (var i in cfg.links) {
-            const l = cfg.links[i];
-            if ((l == null) || (String(l.sub) !== sub) || (typeof l.user != 'string') || (l.user.length == 0)) { continue; }
-            const id = l.user.startsWith('user/') ? l.user : ('user/' + domain.id + '/' + l.user.toLowerCase());
-            if (id.startsWith('user/' + domain.id + '/') && (web().users[id] != null)) { return id; }
+        if ((typeof sub != 'string') || (sub.length == 0) || (web() == null) || (domain == null)) { return null; }
+        const cfg = getConfig(domain), prefix = 'user/' + domain.id + '/';
+        if ((cfg != null) && Array.isArray(cfg.links)) {
+            for (var i in cfg.links) {
+                const l = cfg.links[i];
+                if ((l == null) || (String(l.sub) !== sub) || (typeof l.user != 'string') || (l.user.length == 0)) { continue; }
+                const id = l.user.startsWith('user/') ? l.user : (prefix + l.user.toLowerCase());
+                if (id.startsWith(prefix) && (web().users[id] != null)) { return id; }
+            }
+        }
+        for (var id in web().users) {
+            const u = web().users[id];
+            if (id.startsWith(prefix) && (u != null) && (u.nordicsub === sub)) { return id; }
         }
         return null;
     }
     obj.linkedUserId = linkedUserId;
+
+    // First sign-in of a Nordic Byte person: if a local account of the domain (not one created by
+    // a sign-in) has the same email and the issuer says the email is verified, that account becomes
+    // the account of this person. Only when exactly one account matches, the person does not have a
+    // "~oidc:<sub>" account already and the account is not linked to another person.
+    // "linkByEmail": false in the nordic section turns it off. Returns the user id or null.
+    obj.linkByEmail = function (domain, sub, email, emailVerified) {
+        if ((domain == null) || (web() == null) || (emailVerified !== true)) { return null; }
+        if ((typeof sub != 'string') || (sub.length == 0) || (typeof email != 'string')) { return null; }
+        const cfg = getConfig(domain);
+        if ((cfg != null) && (cfg.linkbyemail === false)) { return null; }
+        const wanted = email.trim().toLowerCase();
+        if (wanted.indexOf('@') < 1) { return null; }
+        const already = linkedUserId(domain, sub);
+        if (already != null) { return already; }
+        const prefix = 'user/' + domain.id + '/';
+        if (web().users[prefix + '~oidc:' + sub] != null) { return null; } // Already has the account of the sign-in
+        var found = null;
+        for (var id in web().users) {
+            const u = web().users[id];
+            if ((u == null) || (id.startsWith(prefix) == false) || id.substring(prefix.length).startsWith('~')) { continue; } // Local accounts only
+            if ((typeof u.email != 'string') || (u.email.trim().toLowerCase() !== wanted)) { continue; }
+            if ((u.nordicsub != null) && (u.nordicsub !== sub)) { continue; } // Someone else's
+            if (found != null) { debug('Link by email: more than one account with that email, nothing linked'); return null; }
+            found = u;
+        }
+        if (found == null) { return null; }
+        found.nordicsub = sub;
+        notifyUserChanged(domain, found, 'Account linked to a Nordic Byte Account');
+        return found._id;
+    };
 
     // The account of a Nordic Byte person: the linked one, or the one the OIDC sign-in creates
     function userIdForSub(domain, sub) { return linkedUserId(domain, sub) || ('user/' + domain.id + '/~oidc:' + sub); }
@@ -396,6 +434,8 @@ module.exports.CreateNordic = function (parent) {
             const domain = parent.config.domains[s[1]];
             for (var i in cfg.links) { if ((cfg.links[i] != null) && (cfg.links[i].sub != null) && (linkedUserId(domain, String(cfg.links[i].sub)) === userid)) { return String(cfg.links[i].sub); } }
         }
+        const u = (web() != null) ? web().users[userid] : null;
+        if ((u != null) && (typeof u.nordicsub == 'string')) { return u.nordicsub; } // Linked by email
         return actorId(userid);
     }
     obj.subOfUser = subOfUser;

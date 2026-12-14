@@ -192,24 +192,39 @@ No code was added for this. MeshCentral's `authStrategies.oidc` is used as it is
         "client": {
           "client_id": "<client id registered in Talk>",
           "client_secret": "<client secret>",
-          "redirect_uri": "https://meshbyte.nordicbyte.co.uk/auth-oidc-callback"
+          "redirect_uri": "https://app.meshbyte.nordicbyte.co.uk/auth-oidc-callback"
         },
         "custom": {
           "scope": ["openid", "profile", "email", "spaces"],
-          "buttonText": "Sign in with Nordic Byte"
+          "buttonText": "Continue with Nordic Byte Account"
         },
         "newAccounts": true
       }
-    }
+    },
+    "showPasswordLogin": false
   }
 }
 ```
+
+### Nordic Byte Account as the only way in
+
+With `"showPasswordLogin": false` in the domain and `authStrategies.oidc` configured, the login
+page (`views/login2.handlebars`) shows no username, password, "Create one" or social buttons:
+only "Continue with Nordic Byte Account" and "Create account with Nordic Byte Account", both
+starting `/auth-oidc`. The texts follow the browser language (en, es, ca, fr, de, it, pt; English
+otherwise). Icons are IconKit `key-round` and `user-plus`, inlined. Accounts are created in the
+Nordic Byte Account; `newAccounts: true` inside the strategy creates the MeshByte account at the
+first sign-in, while the domain keeps `newAccounts: false` so no local account can be created.
+
+**Emergency local login** (not linked anywhere): `https://app.meshbyte.nordicbyte.co.uk/login?passlogin=1`
+shows the username and password form again. The `POST /login` endpoint is unchanged, so local
+accounts (and their second factor) still work there; nothing was removed from the backend.
 
 What to register in Talk for this client:
 
 | Item | Value |
 |---|---|
-| Redirect URI | `https://meshbyte.nordicbyte.co.uk/auth-oidc-callback` |
+| Redirect URI | `https://app.meshbyte.nordicbyte.co.uk/auth-oidc-callback` |
 | Post-logout redirect URI | `https://meshbyte.nordicbyte.co.uk/login` |
 | Sign-in starts at | `https://meshbyte.nordicbyte.co.uk/auth-oidc` |
 | Client authentication | `client_secret_basic` (the library default) |
@@ -243,18 +258,27 @@ yet run against the Talk provider, which did not exist when this was written:
     Talk does not end MeshByte sessions.
   - **Route names.** The contract names `/auth/nordic/login` and `/auth/nordic/callback`; here
     they are `/auth-oidc` and `/auth-oidc-callback`.
-  - **Linking an existing account.** Never by email. An account that existed before is linked
-    by hand in the configuration, and from then on it is the account of that person: the
-    sign-in opens it (keeping its name, email and rights), and cards, `/mesh` and the space
-    events use it instead of `~oidc:<sub>`.
+  - **Linking an existing account.** The account of a person who had one before the sign-in
+    is found in this order, and from then on it is the account of that person: the sign-in opens
+    it (keeping its name, email and rights), and cards, `/mesh` and the space events use it
+    instead of `~oidc:<sub>`.
+    1. By hand in the configuration:
 
-    ```json
-    "nordic": { "links": [ { "sub": "<Talk sub>", "user": "<user name or user id>" } ] }
-    ```
+       ```json
+       "nordic": { "links": [ { "sub": "<Talk sub>", "user": "<user name or user id>" } ] }
+       ```
 
-    A link to an account that does not exist, or of another domain, is ignored. The sign-in
-    skips the second factor of the local account, so a linked administrator is as safe as
-    their Talk account. Everyone else gets `~oidc:<sub>` on the first sign-in.
+       A link to an account that does not exist, or of another domain, is ignored.
+    2. By email, at the first sign-in (`nordic.js` `linkByEmail`): a local account of the domain
+       (not one created by any sign-in, so not `~...`) whose email is the token's `email`, compared
+       without case, **only when the token says `email_verified: true`**. Not when two accounts have
+       that email, not when the person already has a `~oidc:<sub>` account, not when the account
+       is already linked to another person. The link is stored on the account as `nordicsub`, so a
+       later email change on either side keeps it. `"linkByEmail": false` in the `nordic` section
+       turns it off.
+
+    The sign-in skips the second factor of the local account, so a linked administrator is as
+    safe as their Nordic Byte Account. Everyone else gets `~oidc:<sub>` on the first sign-in.
   - **`nordic_sub` field.** Not stored on the account: it is the account id, or the `links` entry.
 
 ## Tests
@@ -310,6 +334,6 @@ Steps, in an elevated PowerShell:
      `401` (it answers the login page or `404` when the section is missing or the proxy does
      not forward it).
    - A signed test event to `/.well-known/nordic/events` with an unknown space answers `202`.
-   - The login page shows the "Sign in with Nordic Byte" button.
+   - The login page shows only the "Continue with Nordic Byte Account" button (and the create-account one); `?passlogin=1` shows the local form.
 8. Roll back: restore the backup of `config.json` and `nssm restart MeshByte`. Accounts and
    links created by space events stay; links created here are marked `nordic: 1`.
