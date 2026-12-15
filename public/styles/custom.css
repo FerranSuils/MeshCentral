@@ -247,6 +247,14 @@ body#body.login #logincell > div:has(+ #loginpanel) { display: none; }
 #logincell a.mb-sso-btn-2 { background: transparent; color: var(--mb-text) !important; border-color: var(--mb-border-strong); font-weight: 500; }
 #logincell a.mb-sso-btn-2:hover { background: var(--mb-surface-2); border-color: var(--mb-border-strong); }
 .mb-sso-sep { margin: 18px 0 8px; font-size: 13px; color: var(--mb-text-2); text-align: center; }
+/* Phones: the table grew to card + cell padding + border-spacing (410px at 390px) and the card
+   overflowed on the right. Fix the table to the viewport and let the card fill the cell. */
+@media (max-width: 600px) {
+    body#body.login #centralTable { table-layout: fixed; border-spacing: 0; }
+    body#body.login #logincell { padding: 24px 16px; }
+    #loginpanel, #createpanel, #resetpanel, #tokenpanel, #resettokenpanel, #resetpasswordpanel, #checkemailpanel, #waitpushpanel { width: 100%; max-width: 100%; padding: 24px 20px !important; }
+    body#body.login #flink { max-width: 100%; box-sizing: border-box; }
+}
 
 /* ---------- Classic UI fallbacks (siteStyle < 3) ---------- */
 #masthead[style], [style*="background-color:#036;"], [style*="background-color: #036"] { background-color: var(--mb-bg) !important; }

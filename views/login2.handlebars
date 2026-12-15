@@ -58,15 +58,15 @@
 <body id="body" onload="if (typeof(startup) !== 'undefined') startup();" class="arg_hide login">
     <div id="backgroundImage" style="position:absolute;left:0;bottom:0;z-index:-1;height:60%;width:100%;opacity:0.1;background-image:url('welcome.png');background-repeat:no-repeat;background-position:left bottom;background-size:contain"></div>
     <div id="mbHero" aria-hidden="true">
-        <div class="mb-hero-brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#1E3A5F"/><path d="M18 9 9.5 25.5M18 9l8.5 16.5M9.5 25.5h17" stroke="#64B5F6" stroke-width="1.6" stroke-linejoin="round" fill="none"/><circle cx="18" cy="9" r="3" fill="#64B5F6"/><circle cx="9.5" cy="25.5" r="3" fill="#4A90D9"/><circle cx="26.5" cy="25.5" r="3" fill="#4A90D9"/></svg><div><b>MeshByte</b><span>by Nordic Byte</span></div></div>
-        <h1>Every device,<br>one control panel.</h1>
-        <p>Remote desktop, terminal, files and live alerts for every machine on your network.</p>
+        <div class="mb-hero-brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#1E3A5F"/><path d="M18 9 9.5 25.5M18 9l8.5 16.5M9.5 25.5h17" stroke="#64B5F6" stroke-width="1.6" stroke-linejoin="round" fill="none"/><circle cx="18" cy="9" r="3" fill="#64B5F6"/><circle cx="9.5" cy="25.5" r="3" fill="#4A90D9"/><circle cx="26.5" cy="25.5" r="3" fill="#4A90D9"/></svg><div><b>MeshByte</b><span id="mbHeroBy">by Nordic Byte</span></div></div>
+        <h1><span id="mbHeroTitle1">Every device,</span><br><span id="mbHeroTitle2">one control panel.</span></h1>
+        <p id="mbHeroText">Remote desktop, terminal, files and live alerts for every machine on your network.</p>
         <svg class="mb-hero-map" viewBox="0 0 520 340">
           <defs><symbol id="mbSlab" viewBox="0 0 96 70"><path d="M48 4 92 26 48 48 4 26Z" fill="#2B3440" stroke="#3E4958"/><path d="M4 26 48 48V60L4 38Z" fill="#1A2028"/><path d="M92 26 48 48V60L92 38Z" fill="#12161C"/><path d="M26 22 48 33l22-11" stroke="#4A5668" fill="none" stroke-linecap="round"/></symbol></defs>
           <g stroke="#64B5F6" stroke-width="1.5" opacity=".75" fill="none"><path d="M260 170 80 270M260 170 450 250M260 170 400 70M260 170 120 90"/></g>
           <use href="#mbSlab" x="195" y="120" width="130" height="95"/><use href="#mbSlab" x="30" y="235" width="100" height="73"/><use href="#mbSlab" x="400" y="215" width="96" height="70"/><use href="#mbSlab" x="352" y="35" width="86" height="63"/><use href="#mbSlab" x="78" y="58" width="76" height="56"/>
         </svg>
-        <ul><li><i class="ik ik-monitor"></i>Remote desktop</li><li><i class="ik ik-terminal"></i>Terminal and file manager</li><li><i class="ik ik-bell"></i>Live alerts and topology</li></ul>
+        <ul><li><i class="ik ik-monitor"></i><span id="mbHeroF1">Remote desktop</span></li><li><i class="ik ik-terminal"></i><span id="mbHeroF2">Terminal and file manager</span></li><li><i class="ik ik-bell"></i><span id="mbHeroF3">Live alerts and topology</span></li></ul>
     </div>
     <table id="centralTable" class="container" style="height:100%;z-index:1">
         <tr>
@@ -558,10 +558,27 @@
                 }
             }
 
+            // MeshByte: the left column (marketing) follows the browser language, same list as the
+            // Nordic Byte Account button: en, es, ca, fr, de, it, pt. Applies in every login mode.
+            var ssoLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().split('-')[0];
+            var heroText = {
+                en: ['Every device,', 'one control panel.', 'Remote desktop, terminal, files and live alerts for every machine on your network.', 'Remote desktop', 'Terminal and file manager', 'Live alerts and topology', 'by Nordic Byte'],
+                es: ['Cada dispositivo,', 'un solo panel de control.', 'Escritorio remoto, terminal, archivos y alertas en directo para cada equipo de tu red.', 'Escritorio remoto', 'Terminal y gestor de archivos', 'Alertas en directo y topología', 'de Nordic Byte'],
+                ca: ['Cada dispositiu,', 'un sol tauler de control.', 'Escriptori remot, terminal, fitxers i alertes en directe per a cada equip de la teva xarxa.', 'Escriptori remot', 'Terminal i gestor de fitxers', 'Alertes en directe i topologia', 'de Nordic Byte'],
+                fr: ['Chaque appareil,', 'un seul panneau de contrôle.', 'Bureau à distance, terminal, fichiers et alertes en direct pour chaque machine de votre réseau.', 'Bureau à distance', 'Terminal et gestionnaire de fichiers', 'Alertes en direct et topologie', 'par Nordic Byte'],
+                de: ['Jedes Gerät,', 'eine zentrale Steuerung.', 'Remote-Desktop, Terminal, Dateien und Live-Warnungen für jeden Rechner in Ihrem Netzwerk.', 'Remote-Desktop', 'Terminal und Dateimanager', 'Live-Warnungen und Topologie', 'von Nordic Byte'],
+                it: ['Ogni dispositivo,', 'un unico pannello di controllo.', 'Desktop remoto, terminale, file e avvisi in tempo reale per ogni macchina della tua rete.', 'Desktop remoto', 'Terminale e gestione file', 'Avvisi in tempo reale e topologia', 'di Nordic Byte'],
+                pt: ['Cada dispositivo,', 'um único painel de controlo.', 'Ambiente de trabalho remoto, terminal, ficheiros e alertas em tempo real para cada máquina da sua rede.', 'Ambiente de trabalho remoto', 'Terminal e gestor de ficheiros', 'Alertas em tempo real e topologia', 'da Nordic Byte']
+            }[ssoLang] || null;
+            if (heroText == null) { ssoLang = 'en'; } else {
+                document.documentElement.lang = ssoLang;
+                var heroIds = ['mbHeroTitle1', 'mbHeroTitle2', 'mbHeroText', 'mbHeroF1', 'mbHeroF2', 'mbHeroF3', 'mbHeroBy'];
+                for (var hi = 0; hi < heroIds.length; hi++) { if (Q(heroIds[hi])) { Q(heroIds[hi]).textContent = heroText[hi]; } }
+            }
+
             // MeshByte: with the password login hidden (showPasswordLogin: false) and OpenID Connect
             // configured, the only way in is the Nordic Byte Account. Emergency local login: ?passlogin=1
             if ((passlogin == false) && (authStrategies.indexOf('oidc') >= 0)) {
-                var ssoLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().split('-')[0];
                 var ssoText = {
                     en: ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account'],
                     es: ['Iniciar sesión', 'Accede a tu panel de gestión remota', 'Continuar con Nordic Byte Account', '¿Aún no tienes cuenta?', 'Crear cuenta con Nordic Byte Account'],
