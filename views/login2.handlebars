@@ -53,9 +53,19 @@
         #welcomeText a:active {
             color: #FFF;
         }
+
+        /* i18n-20 login language selector & RTL */
+        #mbLangBar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 10px 14px 0; }
+        #mbLangBar .mb-lang-wrap { display: inline-flex; align-items: center; gap: 6px; color: #e2e8f0; background: rgba(15,23,42,.35); border: 1px solid rgba(255,255,255,.22); border-radius: 8px; padding: 4px 8px; }
+        #mbLangBar .mb-lang-wrap svg { flex: 0 0 auto; opacity: .9; }
+        #mbLangSelect { background: transparent; color: inherit; border: 0; font: inherit; font-size: 13px; cursor: pointer; outline: none; max-width: 140px; }
+        #mbLangSelect option { color: #111; background: #fff; }
+        [dir="rtl"] #mbLangBar { justify-content: flex-start; }
+        [dir="rtl"] .mb-sso-btn { flex-direction: row-reverse; }
     </style>
 </head>
 <body id="body" onload="if (typeof(startup) !== 'undefined') startup();" class="arg_hide login">
+    <div id="mbLangBar"><span class="mb-lang-wrap"><svg data-iconkit="globe" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 3.6 9 13 13 0 0 1-3.6 9 13 13 0 0 1-3.6-9A13 13 0 0 1 12 3Z"/></svg><select id="mbLangSelect" aria-label="Language" onchange="mbSetLanguage(this.value)"></select></span></div>
     <div id="backgroundImage" style="position:absolute;left:0;bottom:0;z-index:-1;height:60%;width:100%;opacity:0.1;background-image:url('welcome.png');background-repeat:no-repeat;background-position:left bottom;background-size:contain"></div>
     <div id="mbHero" aria-hidden="true">
         <div class="mb-hero-brand"><svg viewBox="0 0 36 36" width="36" height="36"><rect width="36" height="36" rx="10" fill="#1E3A5F"/><path d="M18 9 9.5 25.5M18 9l8.5 16.5M9.5 25.5h17" stroke="#64B5F6" stroke-width="1.6" stroke-linejoin="round" fill="none"/><circle cx="18" cy="9" r="3" fill="#64B5F6"/><circle cx="9.5" cy="25.5" r="3" fill="#4A90D9"/><circle cx="26.5" cy="25.5" r="3" fill="#4A90D9"/></svg><div><b>MeshByte</b><span id="mbHeroBy">by Nordic Byte</span></div></div>
@@ -558,47 +568,110 @@
                 }
             }
 
-            // MeshByte: the left column (marketing) follows the browser language, same list as the
-            // Nordic Byte Account button: en, es, ca, fr, de, it, pt. Applies in every login mode.
-            var ssoLang = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase().split('-')[0];
-            var heroText = {
+            // MeshByte: 20-language support (exact Nordic Byte order) with RTL for ar/ur and en fallback
+            var MB_LANGS = [
+                ['en', 'English'], ['zh', '中文'], ['hi', 'हिन्दी'], ['es', 'Español'], ['fr', 'Français'],
+                ['ar', 'العربية'], ['bn', 'বাংলা'], ['pt', 'Português'], ['ru', 'Русский'], ['ur', 'اردو'],
+                ['id', 'Indonesia'], ['de', 'Deutsch'], ['ja', '日本語'], ['ko', '한국어'], ['tr', 'Türkçe'],
+                ['vi', 'Tiếng Việt'], ['it', 'Italiano'], ['ta', 'தமிழ்'], ['te', 'తెలుగు'], ['mr', 'मराठी']
+            ];
+            var MB_RTL = { ar: true, ur: true };
+            var MB_HERO = {
                 en: ['Every device,', 'one control panel.', 'Remote desktop, terminal, files and live alerts for every machine on your network.', 'Remote desktop', 'Terminal and file manager', 'Live alerts and topology', 'by Nordic Byte'],
+                zh: ['每台设备，', '一个控制面板。', '为网络中的每台机器提供远程桌面、终端、文件和实时警报。', '远程桌面', '终端和文件管理器', '实时警报和拓扑', '由 Nordic Byte 提供'],
+                hi: ['हर डिवाइस,', 'एक कंट्रोल पैनल।', 'आपके नेटवर्क की हर मशीन के लिए रिमोट डेस्कटॉप, टर्मिनल, फ़ाइलें और लाइव अलर्ट।', 'रिमोट डेस्कटॉप', 'टर्मिनल और फ़ाइल मैनेजर', 'लाइव अलर्ट और टोपोलॉजी', 'Nordic Byte द्वारा'],
                 es: ['Cada dispositivo,', 'un solo panel de control.', 'Escritorio remoto, terminal, archivos y alertas en directo para cada equipo de tu red.', 'Escritorio remoto', 'Terminal y gestor de archivos', 'Alertas en directo y topología', 'de Nordic Byte'],
-                ca: ['Cada dispositiu,', 'un sol tauler de control.', 'Escriptori remot, terminal, fitxers i alertes en directe per a cada equip de la teva xarxa.', 'Escriptori remot', 'Terminal i gestor de fitxers', 'Alertes en directe i topologia', 'de Nordic Byte'],
                 fr: ['Chaque appareil,', 'un seul panneau de contrôle.', 'Bureau à distance, terminal, fichiers et alertes en direct pour chaque machine de votre réseau.', 'Bureau à distance', 'Terminal et gestionnaire de fichiers', 'Alertes en direct et topologie', 'par Nordic Byte'],
+                ar: ['كل جهاز،', 'لوحة تحكم واحدة.', 'سطح مكتب بعيد، طرفية، ملفات وتنبيهات فورية لكل جهاز في شبكتك.', 'سطح المكتب البعيد', 'الطرفية ومدير الملفات', 'تنبيهات فورية والطوبولوجيا', 'من Nordic Byte'],
+                bn: ['প্রতিটি ডিভাইস,', 'একটি কন্ট্রোল প্যানেল।', 'আপনার নেটওয়ার্কের প্রতিটি মেশিনের জন্য রিমোট ডেস্কটপ, টার্মিনাল, ফাইল এবং লাইভ অ্যালার্ট।', 'রিমোট ডেস্কটপ', 'টার্মিনাল ও ফাইল ম্যানেজার', 'লাইভ অ্যালার্ট ও টপোলজি', 'Nordic Byte দ্বারা'],
+                pt: ['Cada dispositivo,', 'um único painel de controlo.', 'Ambiente de trabalho remoto, terminal, ficheiros e alertas em tempo real para cada máquina da sua rede.', 'Ambiente de trabalho remoto', 'Terminal e gestor de ficheiros', 'Alertas em tempo real e topologia', 'da Nordic Byte'],
+                ru: ['Каждое устройство —', 'одна панель управления.', 'Удалённый рабочий стол, терминал, файлы и оповещения в реальном времени для каждой машины в сети.', 'Удалённый рабочий стол', 'Терминал и файловый менеджер', 'Оповещения и топология', 'от Nordic Byte'],
+                ur: ['ہر ڈیوائس،', 'ایک کنٹرول پینل۔', 'آپ کے نیٹ ورک کی ہر مشین کے لیے ریموٹ ڈیسک ٹاپ، ٹرمینل، فائلیں اور لائیو الرٹس۔', 'ریموٹ ڈیسک ٹاپ', 'ٹرمینل اور فائل مینیجر', 'لائیو الرٹس اور ٹوپولوجی', 'Nordic Byte کی جانب سے'],
+                id: ['Setiap perangkat,', 'satu panel kontrol.', 'Desktop jarak jauh, terminal, file, dan peringatan langsung untuk setiap mesin di jaringan Anda.', 'Desktop jarak jauh', 'Terminal dan pengelola file', 'Peringatan langsung & topologi', 'oleh Nordic Byte'],
                 de: ['Jedes Gerät,', 'eine zentrale Steuerung.', 'Remote-Desktop, Terminal, Dateien und Live-Warnungen für jeden Rechner in Ihrem Netzwerk.', 'Remote-Desktop', 'Terminal und Dateimanager', 'Live-Warnungen und Topologie', 'von Nordic Byte'],
+                ja: ['すべてのデバイスを、', 'ひとつの管理画面で。', 'ネットワーク上のあらゆるマシンにリモートデスクトップ、ターミナル、ファイル、リアルタイム通知を。', 'リモートデスクトップ', 'ターミナルとファイル管理', 'リアルタイム通知とトポロジ', 'Nordic Byte 提供'],
+                ko: ['모든 기기를,', '하나의 제어판에서.', '네트워크의 모든 머신을 위한 원격 데스크톱, 터미널, 파일 및 실시간 알림.', '원격 데스크톱', '터미널 및 파일 관리자', '실시간 알림 및 토폴로지', 'Nordic Byte 제공'],
+                tr: ['Her cihaz,', 'tek kontrol paneli.', 'Ağınızdaki her makine için uzak masaüstü, terminal, dosyalar ve canlı uyarılar.', 'Uzak masaüstü', 'Terminal ve dosya yöneticisi', 'Canlı uyarılar ve topoloji', 'Nordic Byte tarafından'],
+                vi: ['Mọi thiết bị,', 'một bảng điều khiển.', 'Máy tính từ xa, terminal, tệp tin và cảnh báo trực tiếp cho mọi máy trong mạng của bạn.', 'Máy tính từ xa', 'Terminal & trình quản lý tệp', 'Cảnh báo trực tiếp & sơ đồ mạng', 'bởi Nordic Byte'],
                 it: ['Ogni dispositivo,', 'un unico pannello di controllo.', 'Desktop remoto, terminale, file e avvisi in tempo reale per ogni macchina della tua rete.', 'Desktop remoto', 'Terminale e gestione file', 'Avvisi in tempo reale e topologia', 'di Nordic Byte'],
-                pt: ['Cada dispositivo,', 'um único painel de controlo.', 'Ambiente de trabalho remoto, terminal, ficheiros e alertas em tempo real para cada máquina da sua rede.', 'Ambiente de trabalho remoto', 'Terminal e gestor de ficheiros', 'Alertas em tempo real e topologia', 'da Nordic Byte']
-            }[ssoLang] || null;
-            if (heroText == null) { ssoLang = 'en'; } else {
-                document.documentElement.lang = ssoLang;
+                ta: ['ஒவ்வொரு சாதனமும்,', 'ஒரே கட்டுப்பாட்டுப் பலகை.', 'உங்கள் பிணையத்தில் உள்ள ஒவ்வொரு கணினிக்கும் தொலைநிலை டெஸ்க்டாப், டெர்மினல், கோப்புகள் மற்றும் நேரடி எச்சரிக்கைகள்.', 'தொலைநிலை டெஸ்க்டாப்', 'டெர்மினல் & கோப்பு மேலாளர்', 'நேரடி எச்சரிக்கைகள் & அமைப்பு', 'Nordic Byte வழங்குவது'],
+                te: ['ప్రతి పరికరం,', 'ఒకే కంట్రోల్ ప్యానెల్.', 'మీ నెట్‌వర్క్‌లోని ప్రతి యంత్రానికి రిమోట్ డెస్క్‌టాప్, టెర్మినల్, ఫైల్‌లు మరియు లైవ్ అలర్ట్‌లు.', 'రిమోట్ డెస్క్‌టాప్', 'టెర్మినల్ & ఫైల్ మేనేజర్', 'లైవ్ అలర్ట్‌లు & టోపాలజీ', 'Nordic Byte ద్వారా'],
+                mr: ['प्रत्येक डिव्हाइस,', 'एकच कंट्रोल पॅनेल.', 'तुमच्या नेटवर्कवरील प्रत्येक मशीनसाठी रिमोट डेस्कटॉप, टर्मिनल, फाइल्स आणि लाइव्ह अलर्ट्स.', 'रिमोट डेस्कटॉप', 'टर्मिनल आणि फाइल मॅनेजर', 'लाइव्ह अलर्ट्स आणि टोपोलॉजी', 'Nordic Byte तर्फे']
+            };
+            var MB_SSO = {
+                en: ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account'],
+                zh: ['登录', '访问您的远程管理面板', '使用 Nordic Byte 账号继续', '还没有账号？', '使用 Nordic Byte 账号创建'],
+                hi: ['साइन इन करें', 'अपने रिमोट मैनेजमेंट पैनल तक पहुँचें', 'Nordic Byte Account से जारी रखें', 'अभी तक खाता नहीं है?', 'Nordic Byte Account से खाता बनाएँ'],
+                es: ['Iniciar sesión', 'Accede a tu panel de gestión remota', 'Continuar con Nordic Byte Account', '¿Aún no tienes cuenta?', 'Crear cuenta con Nordic Byte Account'],
+                fr: ['Se connecter', 'Accédez à votre panneau de gestion à distance', 'Continuer avec Nordic Byte Account', 'Pas encore de compte ?', 'Créer un compte avec Nordic Byte Account'],
+                ar: ['تسجيل الدخول', 'الوصول إلى لوحة الإدارة عن بُعد', 'المتابعة باستخدام حساب Nordic Byte', 'ليس لديك حساب بعد؟', 'إنشاء حساب عبر Nordic Byte Account'],
+                bn: ['সাইন ইন করুন', 'আপনার রিমোট ম্যানেজমেন্ট প্যানেলে প্রবেশ করুন', 'Nordic Byte Account দিয়ে চালিয়ে যান', 'এখনও অ্যাকাউন্ট নেই?', 'Nordic Byte Account দিয়ে অ্যাকাউন্ট তৈরি করুন'],
+                pt: ['Iniciar sessão', 'Aceda ao seu painel de gestão remota', 'Continuar com Nordic Byte Account', 'Ainda não tem conta?', 'Criar conta com Nordic Byte Account'],
+                ru: ['Войти', 'Доступ к панели удалённого управления', 'Продолжить с Nordic Byte Account', 'Ещё нет аккаунта?', 'Создать аккаунт через Nordic Byte Account'],
+                ur: ['سائن ان کریں', 'اپنے ریموٹ مینجمنٹ پینل تک رسائی حاصل کریں', 'Nordic Byte Account کے ساتھ جاری رکھیں', 'ابھی تک اکاؤنٹ نہیں ہے؟', 'Nordic Byte Account سے اکاؤنٹ بنائیں'],
+                id: ['Masuk', 'Akses panel manajemen jarak jauh Anda', 'Lanjutkan dengan Nordic Byte Account', 'Belum punya akun?', 'Buat akun dengan Nordic Byte Account'],
+                de: ['Anmelden', 'Greifen Sie auf Ihr Remote-Verwaltungspanel zu', 'Mit Nordic Byte Account fortfahren', 'Noch kein Konto?', 'Konto mit Nordic Byte Account erstellen'],
+                ja: ['サインイン', 'リモート管理パネルにアクセス', 'Nordic Byte Account で続行', 'アカウントをお持ちでないですか？', 'Nordic Byte Account でアカウント作成'],
+                ko: ['로그인', '원격 관리 패널에 접속하세요', 'Nordic Byte Account로 계속하기', '아직 계정이 없으신가요?', 'Nordic Byte Account로 계정 만들기'],
+                tr: ['Giriş yap', 'Uzaktan yönetim panelinize erişin', 'Nordic Byte Account ile devam et', 'Henüz hesabınız yok mu?', 'Nordic Byte Account ile hesap oluştur'],
+                vi: ['Đăng nhập', 'Truy cập bảng điều khiển quản lý từ xa', 'Tiếp tục với Nordic Byte Account', 'Chưa có tài khoản?', 'Tạo tài khoản với Nordic Byte Account'],
+                it: ['Accedi', 'Accedi al tuo pannello di gestione remota', 'Continua con Nordic Byte Account', 'Non hai ancora un account?', 'Crea un account con Nordic Byte Account'],
+                ta: ['உள்நுழைக', 'உங்கள் தொலைநிலை மேலாண்மைப் பலகையை அணுகவும்', 'Nordic Byte Account மூலம் தொடரவும்', 'இன்னும் கணக்கு இல்லையா?', 'Nordic Byte Account மூலம் கணக்கு உருவாக்கவும்'],
+                te: ['సైన్ ఇన్', 'మీ రిమోట్ మేనేజ్‌మెంట్ ప్యానెల్‌ను యాక్సెస్ చేయండి', 'Nordic Byte Account తో కొనసాగండి', 'ఇంకా ఖాతా లేదా?', 'Nordic Byte Account తో ఖాతా సృష్టించండి'],
+                mr: ['साइन इन करा', 'तुमच्या रिमोट मॅनेजमेंट पॅनेलमध्ये प्रवेश करा', 'Nordic Byte Account सह पुढे जा', 'अजून खाते नाही?', 'Nordic Byte Account सह खाते तयार करा']
+            };
+            function mbNormLang(raw) {
+                var c = (raw || '').toLowerCase().split('-')[0];
+                if (c === 'zh') return 'zh';
+                return MB_HERO[c] ? c : 'en';
+            }
+            function mbApplyLang(lang) {
+                lang = mbNormLang(lang);
+                document.documentElement.lang = lang;
+                document.documentElement.dir = MB_RTL[lang] ? 'rtl' : 'ltr';
+                var heroText = MB_HERO[lang] || MB_HERO.en;
                 var heroIds = ['mbHeroTitle1', 'mbHeroTitle2', 'mbHeroText', 'mbHeroF1', 'mbHeroF2', 'mbHeroF3', 'mbHeroBy'];
                 for (var hi = 0; hi < heroIds.length; hi++) { if (Q(heroIds[hi])) { Q(heroIds[hi]).textContent = heroText[hi]; } }
+                if ((passlogin == false) && (authStrategies.indexOf('oidc') >= 0)) {
+                    var ssoText = MB_SSO[lang] || MB_SSO.en;
+                    if (Q('loginTitle')) { Q('loginTitle').textContent = ssoText[0]; }
+                    if (Q('mbLoginSubtitle')) { Q('mbLoginSubtitle').textContent = ssoText[1]; }
+                    if (Q('ssoOnlyLoginText')) { Q('ssoOnlyLoginText').textContent = ssoText[2]; }
+                    if (Q('ssoOnlyNoAccount')) { Q('ssoOnlyNoAccount').textContent = ssoText[3]; }
+                    if (Q('ssoOnlyCreateText')) { Q('ssoOnlyCreateText').textContent = ssoText[4]; }
+                    QV('authStrategies', false);
+                    QV('ssoOnly', true);
+                }
+                var sel = Q('mbLangSelect');
+                if (sel) { sel.value = lang; }
             }
-
-            // MeshByte: with the password login hidden (showPasswordLogin: false) and OpenID Connect
-            // configured, the only way in is the Nordic Byte Account. Emergency local login: ?passlogin=1
-            if ((passlogin == false) && (authStrategies.indexOf('oidc') >= 0)) {
-                var ssoText = {
-                    en: ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account'],
-                    es: ['Iniciar sesión', 'Accede a tu panel de gestión remota', 'Continuar con Nordic Byte Account', '¿Aún no tienes cuenta?', 'Crear cuenta con Nordic Byte Account'],
-                    ca: ['Inicia la sessió', 'Accedeix al teu tauler de gestió remota', 'Continua amb Nordic Byte Account', 'Encara no tens compte?', 'Crea un compte amb Nordic Byte Account'],
-                    fr: ['Connexion', 'Accédez à votre panneau de gestion à distance', 'Continuer avec Nordic Byte Account', 'Pas encore de compte ?', 'Créer un compte avec Nordic Byte Account'],
-                    de: ['Anmelden', 'Zugang zu Ihrem Fernverwaltungs-Panel', 'Weiter mit Nordic Byte Account', 'Noch kein Konto?', 'Konto mit Nordic Byte Account erstellen'],
-                    it: ['Accedi', 'Accedi al tuo pannello di gestione remota', 'Continua con Nordic Byte Account', 'Non hai ancora un account?', 'Crea un account con Nordic Byte Account'],
-                    pt: ['Entrar', 'Aceda ao seu painel de gestão remota', 'Continuar com Nordic Byte Account', 'Ainda não tem conta?', 'Criar conta com Nordic Byte Account']
-                }[ssoLang] || null;
-                if (ssoText == null) { ssoText = ['Sign in', 'Access your remote management panel', 'Continue with Nordic Byte Account', 'No account yet?', 'Create account with Nordic Byte Account']; ssoLang = 'en'; }
-                document.documentElement.lang = ssoLang;
-                var ssoTitle = document.querySelector('#loginpanel .mb-card-title'), ssoSub = document.querySelector('#loginpanel .mb-card-sub');
-                if (ssoTitle) { ssoTitle.textContent = ssoText[0]; }
-                if (ssoSub) { ssoSub.textContent = ssoText[1]; }
-                Q('ssoOnlyLoginText').textContent = ssoText[2];
-                Q('ssoOnlyNoAccount').textContent = ssoText[3];
-                Q('ssoOnlyCreateText').textContent = ssoText[4];
-                QV('authStrategies', false);
-                QV('ssoOnly', true);
-            }
+            window.mbSetLanguage = function (lang) {
+                lang = mbNormLang(lang);
+                try { localStorage.setItem('mbLang', lang); } catch (e) {}
+                mbApplyLang(lang);
+                if (serverLangs && (serverLangs.indexOf(lang) >= 0 || (lang === 'zh' && serverLangs.indexOf('zh-chs') >= 0))) {
+                    var target = (lang === 'zh' && serverLangs.indexOf('zh') < 0) ? 'zh-chs' : lang;
+                    var u = new URL(window.location.href);
+                    if (u.searchParams.get('lang') !== target) {
+                        u.searchParams.set('lang', target);
+                        window.location.href = u.toString();
+                    }
+                }
+            };
+            (function () {
+                var sel = Q('mbLangSelect');
+                if (sel) {
+                    var opts = '';
+                    for (var i = 0; i < MB_LANGS.length; i++) {
+                        opts += '<option value="' + MB_LANGS[i][0] + '" lang="' + MB_LANGS[i][0] + '">' + MB_LANGS[i][1] + '</option>';
+                    }
+                    sel.innerHTML = opts;
+                }
+                var saved = null;
+                try { saved = localStorage.getItem('mbLang'); } catch (e) {}
+                var initial = (urlargs && urlargs.lang) || saved || ((navigator.languages && navigator.languages[0]) || navigator.language || 'en');
+                mbApplyLang(initial);
+            })();
 
             validateCreate();
             if (loginMode.length != 0) { go(parseInt(loginMode)); } else { go(1); }
