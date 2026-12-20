@@ -4741,7 +4741,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
 
         // Find the correct MeshCommander language to send
         const acceptableLanguages = obj.getLanguageCodes(req);
-        const commandLanguageTranslations = { 'en': '', 'de': '-de', 'es': '-es', 'fr': '-fr', 'it': '-it', 'ja': '-ja', 'ko': '-ko', 'nl': '-nl', 'pt': '-pt', 'ru': '-ru', 'zh-chs': '-zh-chs', 'zh-cht': '-zh-chs' };
+        const commandLanguageTranslations = { 'en': '', 'de': '-de', 'es': '-es', 'fr': '-fr', 'it': '-it', 'ja': '-ja', 'ko': '-ko', 'nl': '-nl', 'pt': '-pt', 'ru': '-ru', 'zh': '-zh-chs', 'zh-chs': '-zh-chs', 'zh-cht': '-zh-chs' };
         for (var i in acceptableLanguages) {
             const meshCommanderLanguage = commandLanguageTranslations[acceptableLanguages[i]];
             if (meshCommanderLanguage != null) {
@@ -10519,7 +10519,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
             if (fileOptions != null) {
                 for (var i in acceptLanguages) {
                     if (acceptLanguages[i] == 'zh-tw') { acceptLanguages[i] = 'zh-cht'; } // Change newer "zh-tw" to legacy "zh-cht" Chinese (Traditional) for now
-                    if (acceptLanguages[i] == 'zh-cn') { acceptLanguages[i] = 'zh-chs'; } // Change newer "zh-ch" to legacy "zh-chs" Chinese (Simplified) for now
+                    if (acceptLanguages[i] == 'zh-cn') { acceptLanguages[i] = (fileOptions['zh'] != null) ? 'zh' : 'zh-chs'; } else if ((acceptLanguages[i] == 'zh') && (fileOptions['zh'] == null) && (fileOptions['zh-chs'] != null)) { acceptLanguages[i] = 'zh-chs'; }
                     if ((acceptLanguages[i] == 'en') || (acceptLanguages[i].startsWith('en-'))) {
                         // English requested
                         args.lang = 'en';

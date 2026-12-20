@@ -945,6 +945,9 @@ async function translateFromHtml(lang, file, createSubDir) {
 
     // Change the <html lang="en"> tag.
     out = out.split('<html lang="en"').join('<html lang="' + lang + '"');
+    if ((lang === 'ar') || (lang === 'ur')) {
+        out = out.replace(/<html([^>]*)dir="ltr"/i, '<html$1dir="rtl"');
+    }
 
     var outname = file;
     var outnamemin = null;

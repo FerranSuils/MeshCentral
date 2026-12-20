@@ -1924,7 +1924,8 @@
             if (pluginHandler != null) pluginHandler.callHook('onWebUIStartupEnd');
 
             // Deleted non-english style and fix all topbar titles
-            if ((['en','ko','ja','zh-chs','zh-cht'].indexOf('{{{lang}}}') == -1) && ('{{{lang}}}'.toLowerCase() != '')) { QC('body').add('nonenglish'); }
+            if ((['en','ko','ja','zh','zh-chs','zh-cht'].indexOf('{{{lang}}}') == -1) && ('{{{lang}}}'.toLowerCase() != '')) { QC('body').add('nonenglish'); }
+            (function(){ var l = ('{{{lang}}}' || 'en').toLowerCase().split('-')[0]; document.documentElement.lang = l || 'en'; document.documentElement.dir = (l === 'ar' || l === 'ur') ? 'rtl' : 'ltr'; })();
             var elements = document.getElementsByClassName('topbar_td');
             for (var i in elements) { if (elements[i].innerHTML) { elements[i].innerHTML = elements[i].innerHTML.split(' ').join('&nbsp;'); } }
 
@@ -14502,10 +14503,11 @@
             x += '</select>';
             if (serverinfo.languages && serverinfo.languages.length > 0) {
                 y += "Changing the language will require a refresh of the page." + '<br /><br />';
-                var z = '<select id=d2langselect style=width:240px><option value="*">' + "User browser value" + '</option>';
+                var mbNative = { 'en':'English','zh':'中文','zh-chs':'中文','hi':'हिन्दी','es':'Español','fr':'Français','ar':'العربية','bn':'বাংলা','pt':'Português','ru':'Русский','ur':'اردو','id':'Indonesia','de':'Deutsch','ja':'日本語','ko':'한국어','tr':'Türkçe','vi':'Tiếng Việt','it':'Italiano','ta':'தமிழ்','te':'తెలుగు','mr':'मराठी' };
+                var z = '<svg data-iconkit="globe" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:6px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 3.6 9 13 13 0 0 1-3.6 9 13 13 0 0 1-3.6-9A13 13 0 0 1 12 3Z"/></svg><select id=d2langselect style=width:220px><option value="*">' + "User browser value" + '</option>';
                 for (var i in serverinfo.languages) {
                     var lang = serverinfo.languages[i];
-                    z += '<option value="' + lang + '"' + ((userinfo.lang == lang)?' selected':'') + '>' + lang + ' - ' + (loclist[lang]?loclist[lang]:loclistex[lang]) + '</option>';
+                    z += '<option value="' + lang + '"' + ((userinfo.lang == lang)?' selected':'') + '>' + lang + ' - ' + (mbNative[lang] ? mbNative[lang] : (loclist[lang]?loclist[lang]:loclistex[lang])) + '</option>';
                 }
                 z += '</select>';
                 y += addHtmlValue("Language", z);
